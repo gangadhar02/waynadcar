@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XL6 Seat Shuffle</title>
+  <style>
+    :root {
+      --bg: #090d18;
+      --bg2: #12182b;
+      --panel: rgba(255,255,255,0.07);
+      --panel2: rgba(255,255,255,0.11);
+      --ink: #f7f8ff;
+      --muted: #9ba5c7;
+      --line: rgba(255,255,255,0.14);
+      --gold: #ffc247;
+      --gold2: #da9712;
+      --carTop: #424b78;
+      --carMid: #283158;
+      --carDark: #161d38;
+      --glass: #73b6ff;
+      --seat: #202844;
+      --seat2: #151b31;
+      --tyre: #05070e;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; min-height: 100%; }
+
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(91,126,255,0.24), transparent 38%),
+        radial-gradient(circle at 18% 82%, rgba(255,194,71,0.13), transparent 34%),
+        linear-gradient(180deg, var(--bg2), var(--bg));
+      color: var(--ink);
+    }
+
+    #app {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .stage {
+      width: min(980px, 100%);
+      display: grid;
+      grid-template-columns: 1fr minmax(300px, 430px);
+      gap: 28px;
+      align-items: center;
+    }
+
+    .copy {
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+      padding: 26px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.045));
+      border-radius: 32px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.34);
+    }
+
+    .eyebrow {
+      width: fit-content;
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: rgba(255,194,71,0.13);
+      color: var(--gold);
+      border: 1px solid rgba(255,194,71,0.28);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(42px, 7vw, 82px);
+      letter-spacing: -0.07em;
+      line-height: 0.88;
+    }
+
+    h1 span { color: var(--gold); }
+
+    .sub {
+      margin: 0;
+      max-width: 38ch;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .shuffle {
+      background: linear-gradient(180deg, #ffd370, var(--gold));
+      color: #171102;
+      font-weight: 950;
+      font-size: 18px;
+      border-radius: 18px;
+      padding: 16px 22px;
+      box-shadow: 0 8px 0 var(--gold2), 0 22px 42px rgba(255,194,71,0.2);
+      transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+    }
+
+    .shuffle:hover { filter: brightness(1.05); }
+    .shuffle:active { transform: translateY(7px); box-shadow: 0 1px 0 var(--gold2), 0 12px 28px rgba(255,194,71,0.16); }
+    .shuffle:disabled { opacity: 0.65; cursor: wait; }
+
+    .ghost {
+      color: var(--ink);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      padding: 14px 16px;
+      font-weight: 800;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.06);
+      border-radius: 999px;
+      padding: 9px 12px;
+    }
+
+    .pill b { color: var(--ink); }
+
+    .road-wrap {
+      position: relative;
+      min-height: 760px;
+      display: grid;
+      place-items: center;
+      border-radius: 40px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(90deg, transparent 0 49%, rgba(255,255,255,0.12) 49% 51%, transparent 51% 100%),
+        repeating-linear-gradient(180deg, rgba(255,255,255,0.12) 0 40px, transparent 40px 92px),
+        linear-gradient(180deg, #101728, #080c16);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.4);
+    }
+
+    .road-wrap::before,
+    .road-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 16px;
+      background: repeating-linear-gradient(180deg, rgba(255,255,255,0.14) 0 24px, transparent 24px 54px);
+      opacity: 0.55;
+    }
+    .road-wrap::before { left: 22px; }
+    .road-wrap::after { right: 22px; }
+
+    .car-shell {
+      position: relative;
+      width: min(370px, 84vw);
+      aspect-ratio: 0.49;
+      filter: drop-shadow(0 34px 40px rgba(0,0,0,0.46));
+    }
+
+    .wheel-arch {
+      position: absolute;
+      width: 46px;
+      height: 104px;
+      background: var(--tyre);
+      border-radius: 18px;
+      z-index: 0;
+      box-shadow: inset 0 0 0 5px #141926;
+    }
+    .wa1 { left: -18px; top: 118px; }
+    .wa2 { right: -18px; top: 118px; }
+    .wa3 { left: -18px; bottom: 132px; }
+    .wa4 { right: -18px; bottom: 132px; }
+
+    .car {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: 46% 46% 23% 23% / 11% 11% 11% 11%;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.08), transparent 16%, transparent 84%, rgba(255,255,255,0.08)),
+        linear-gradient(180deg, var(--carTop) 0%, var(--carMid) 46%, var(--carDark) 100%);
+      border: 2px solid rgba(192,205,255,0.24);
+      overflow: hidden;
+    }
+
+    .bonnet {
+      position: absolute;
+      left: 32px;
+      right: 32px;
+      top: 22px;
+      height: 100px;
+      border-radius: 72px 72px 30px 30px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03));
+      border: 1px solid rgba(255,255,255,0.13);
+    }
+
+    .windshield {
+      position: absolute;
+      left: 42px;
+      right: 42px;
+      top: 104px;
+      height: 96px;
+      border-radius: 32px 32px 16px 16px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.34) 0 16%, transparent 16% 32%, rgba(255,255,255,0.12) 32% 44%, transparent 44%),
+        linear-gradient(180deg, rgba(115,182,255,0.72), rgba(43,87,146,0.28));
+      border: 1px solid rgba(192,222,255,0.5);
+      box-shadow: inset 0 0 28px rgba(255,255,255,0.08);
+    }
+
+    .sunroof {
+      position: absolute;
+      left: 74px;
+      right: 74px;
+      top: 312px;
+      height: 96px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(18,27,52,0.92), rgba(15,21,39,0.62));
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .rear-glass {
+      position: absolute;
+      left: 48px;
+      right: 48px;
+      bottom: 42px;
+      height: 88px;
+      border-radius: 16px 16px 34px 34px;
+      background: linear-gradient(180deg, rgba(86,143,213,0.35), rgba(35,73,124,0.14));
+      border: 1px solid rgba(192,222,255,0.24);
+    }
+
+    .grille {
+      position: absolute;
+      left: 92px;
+      right: 92px;
+      top: 20px;
+      height: 24px;
+      border-radius: 20px;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,0.35) 0 3px, transparent 3px 11px);
+      opacity: 0.45;
+    }
+
+    .lamp {
+      position: absolute;
+      width: 58px;
+      height: 16px;
+      top: 44px;
+      border-radius: 18px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.9), rgba(255,209,98,0.55));
+      box-shadow: 0 0 22px rgba(255,209,98,0.3);
+    }
+    .lamp.left { left: 20px; transform: rotate(-10deg); }
+    .lamp.right { right: 20px; transform: rotate(10deg); }
+
+    .tail {
+      position: absolute;
+      width: 20px;
+      height: 56px;
+      bottom: 30px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ff5b54, #851d22);
+      box-shadow: 0 0 18px rgba(255,91,84,0.34);
+    }
+    .tail.left { left: 14px; }
+    .tail.right { right: 14px; }
+
+    .mirror {
+      position: absolute;
+      width: 42px;
+      height: 18px;
+      top: 170px;
+      background: var(--carDark);
+      border: 1px solid rgba(255,255,255,0.14);
+      z-index: 3;
+    }
+    .mirror.left { left: -16px; border-radius: 16px 2px 2px 16px; }
+    .mirror.right { right: -16px; border-radius: 2px 16px 16px 2px; }
+
+    .cabin {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      top: 198px;
+      bottom: 122px;
+      display: grid;
+      grid-template-rows: repeat(3, 1fr);
+      gap: 16px;
+      padding: 18px 16px;
+      border-radius: 32px;
+      background: rgba(8,12,24,0.34);
+      border: 1px solid rgba(255,255,255,0.08);
+      z-index: 4;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .seat {
+      position: relative;
+      min-height: 122px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border-radius: 22px 22px 16px 16px;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(255,255,255,0.08), transparent 36%),
+        linear-gradient(180deg, var(--seat), var(--seat2));
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: inset 0 12px 22px rgba(255,255,255,0.04), inset 0 -12px 18px rgba(0,0,0,0.24);
+      overflow: hidden;
+      transition: transform 260ms cubic-bezier(.2,.9,.2,1.2), box-shadow 260ms ease, border-color 260ms ease;
+    }
+
+    .seat::before {
+      content: "";
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      width: 42px;
+      height: 14px;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25);
+    }
+
+    .seat::after {
+      content: "";
+      position: absolute;
+      inset: 34px 18px 26px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.06);
+      pointer-events: none;
+    }
+
+    .seat.driver {
+      border-color: rgba(255,194,71,0.9);
+      box-shadow: inset 0 12px 22px rgba(255,255,255,0.05), 0 0 0 1px rgba(255,194,71,0.2), 0 0 28px rgba(255,194,71,0.08);
+    }
+
+    .name {
+      position: relative;
+      z-index: 2;
+      max-width: 92%;
+      padding: 9px 10px;
+      border-radius: 13px;
+      color: #070911;
+      font-weight: 950;
+      letter-spacing: -0.04em;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.38);
+      transform: translateZ(0);
+    }
+
+    .pos, .lock {
+      position: absolute;
+      z-index: 2;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .pos { bottom: 9px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+    .lock { top: 10px; left: 10px; color: var(--gold); }
+
+    .wheel {
+      position: absolute;
+      z-index: 2;
+      right: 10px;
+      top: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 5px solid rgba(255,194,71,0.42);
+    }
+
+    .wheel::before,
+    .wheel::after {
+      content: "";
+      position: absolute;
+      background: rgba(255,194,71,0.42);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .wheel::before { width: 4px; height: 22px; }
+    .wheel::after { width: 22px; height: 4px; }
+
+    .seat.pop {
+      transform: translateY(-5px) scale(1.045);
+      border-color: rgba(255,194,71,0.56);
+      box-shadow: 0 14px 28px rgba(0,0,0,0.25), 0 0 0 3px rgba(255,194,71,0.13);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      color: var(--ink);
+      background: rgba(10,14,28,0.9);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 11px 14px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.34);
+      transition: opacity 180ms ease, transform 180ms ease;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 820px) {
+      #app { padding: 14px; }
+      .stage { grid-template-columns: 1fr; }
+      .copy { order: 2; padding: 20px; }
+      .road-wrap { min-height: 700px; }
+      .car-shell { width: min(340px, 88vw); }
+      .seat { min-height: 112px; }
+    }
+
+    @media (max-width: 420px) {
+      .road-wrap { min-height: 630px; border-radius: 30px; }
+      .cabin { left: 24px; right: 24px; gap: 12px; padding: 15px 12px; }
+      .row { gap: 10px; }
+      .seat { min-height: 96px; }
+      .name { font-size: 13px; padding: 8px 8px; }
+      .pos, .lock { font-size: 8px; }
+      .wheel { width: 28px; height: 28px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <section class="stage" aria-label="XL6 Seat Shuffle interactive app">
+      <div class="copy">
+        <div class="eyebrow">Sachin locked at wheel</div>
+        <h1>XL6<br><span>Seat Shuffle</span></h1>
+        <p class="sub">Randomize the five passenger seats. Nobody keeps the same seat twice in a row, because friendship needs rules.</p>
+        <div class="controls">
+          <button class="shuffle" id="go">Shuffle seats</button>
+          <button class="ghost" id="reset" type="button">Reset</button>
+          <button class="ghost" id="copy" type="button">Copy lineup</button>
+        </div>
+        <div class="stats">
+          <span class="pill">Round <b id="round">0</b></span>
+          <span class="pill" id="status">Ready</span>
+        </div>
+      </div>
+
+      <div class="road-wrap">
+        <div class="car-shell" id="car">
+          <span class="wheel-arch wa1"></span>
+          <span class="wheel-arch wa2"></span>
+          <span class="wheel-arch wa3"></span>
+          <span class="wheel-arch wa4"></span>
+          <div class="car">
+            <span class="grille"></span>
+            <span class="lamp left"></span>
+            <span class="lamp right"></span>
+            <span class="bonnet"></span>
+            <span class="windshield"></span>
+            <span class="mirror left"></span>
+            <span class="mirror right"></span>
+            <span class="sunroof"></span>
+            <span class="rear-glass"></span>
+            <span class="tail left"></span>
+            <span class="tail right"></span>
+
+            <div class="cabin">
+              <div class="row">
+                <div class="seat" data-seat="0"><span class="pos">Front passenger</span></div>
+                <div class="seat driver" data-seat="driver">
+                  <span class="wheel"></span>
+                  <span class="lock">Locked</span>
+                  <span class="name" id="driver-name" style="background:#ffc247">Sachin</span>
+                  <span class="pos">Driver</span>
+                </div>
+              </div>
+              <div class="row">
+                <div class="seat" data-seat="1"><span class="pos">Middle left</span></div>
+                <div class="seat" data-seat="2"><span class="pos">Middle right</span></div>
+              </div>
+              <div class="row">
+                <div class="seat" data-seat="3"><span class="pos">Rear left</span></div>
+                <div class="seat" data-seat="4"><span class="pos">Rear right</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const riders = [
+      { name: "Gangadhar", color: "#ff6b64" },
+      { name: "Gaurav",    color: "#ffc247" },
+      { name: "Nayan",     color: "#39d6c5" },
+      { name: "Navin",     color: "#b68cff" },
+      { name: "Aditya",    color: "#64c7ff" },
+    ];
+
+    const labels = ["Front passenger", "Middle left", "Middle right", "Rear left", "Rear right"];
+    const seatEls = [0, 1, 2, 3, 4].map(i => document.querySelector(`[data-seat="${i}"]`));
+    const goBtn = document.getElementById("go");
+    const resetBtn = document.getElementById("reset");
+    const copyBtn = document.getElementById("copy");
+    const roundEl = document.getElementById("round");
+    const statusEl = document.getElementById("status");
+    const toast = document.getElementById("toast");
+
+    let current = null;
+    let round = 0;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function shuffleArray() {
+      const a = [0, 1, 2, 3, 4];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function nextArrangement() {
+      if (!current) return shuffleArray();
+      for (let t = 0; t < 300; t++) {
+        const attempt = shuffleArray();
+        if (attempt.every((riderIndex, seatIndex) => riderIndex !== current[seatIndex])) {
+          return attempt;
+        }
+      }
+      return shuffleArray();
+    }
+
+    function createNameTag(rider) {
+      const tag = document.createElement("span");
+      tag.className = "name";
+      tag.textContent = rider.name;
+      tag.style.background = rider.color;
+      return tag;
+    }
+
+    function paint(seatIndex, riderIndex) {
+      const seat = seatEls[seatIndex];
+      const old = seat.querySelector(".name");
+      if (old) old.remove();
+      seat.insertBefore(createNameTag(riders[riderIndex]), seat.querySelector(".pos"));
+      seat.classList.add("pop");
+      setTimeout(() => seat.classList.remove("pop"), 260);
+    }
+
+    function finish(target) {
+      current = target;
+      round += 1;
+      roundEl.textContent = round;
+      statusEl.textContent = round === 1 ? "First lineup set" : "Everyone shifted";
+      goBtn.disabled = false;
+    }
+
+    function run() {
+      goBtn.disabled = true;
+      statusEl.textContent = "Shuffling";
+      const target = nextArrangement();
+
+      if (reduceMotion) {
+        target.forEach((riderIndex, seatIndex) => paint(seatIndex, riderIndex));
+        finish(target);
+        return;
+      }
+
+      const timers = seatEls.map((seat) => setInterval(() => {
+        const rider = riders[Math.floor(Math.random() * riders.length)];
+        let tag = seat.querySelector(".name");
+        if (!tag) {
+          tag = createNameTag(rider);
+          seat.insertBefore(tag, seat.querySelector(".pos"));
+        }
+        tag.textContent = rider.name;
+        tag.style.background = rider.color;
+      }, 64));
+
+      seatEls.forEach((seat, seatIndex) => {
+        setTimeout(() => {
+          clearInterval(timers[seatIndex]);
+          paint(seatIndex, target[seatIndex]);
+          if (seatIndex === seatEls.length - 1) finish(target);
+        }, 560 + seatIndex * 220);
+      });
+    }
+
+    function reset() {
+      current = null;
+      round = 0;
+      roundEl.textContent = "0";
+      statusEl.textContent = "Ready";
+      seatEls.forEach(seat => seat.querySelector(".name")?.remove());
+      showToast("Reset done");
+    }
+
+    function getLineupText() {
+      if (!current) return "No lineup yet. Shuffle first.";
+      const lines = current.map((riderIndex, seatIndex) => `${labels[seatIndex]}: ${riders[riderIndex].name}`);
+      return [`XL6 Seat Shuffle, Round ${round}`, "Driver: Sachin", ...lines].join("\n");
+    }
+
+    async function copyLineup() {
+      const text = getLineupText();
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(current ? "Lineup copied" : "Shuffle first, boss");
+      } catch (error) {
+        showToast(text);
+      }
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    goBtn.addEventListener("click", run);
+    resetBtn.addEventListener("click", reset);
+    copyBtn.addEventListener("click", copyLineup);
+  </script>
+</body>
+</html>
